@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 Kaio Cunha
+# SPDX-License-Identifier: MIT-0
+
+[package]
+name = "tifo-service"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100.1"
+publish = false
+license = "MIT-0"
+
+[dependencies]
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
+tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "signal"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["json"] }
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+
+[lints.rust]
+unsafe_code = "forbid"
