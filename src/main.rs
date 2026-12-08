@@ -8,7 +8,12 @@ use std::io;
 use std::net::Ipv4Addr;
 use std::num::NonZeroU16;
 use std::process::ExitCode;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
+use axum::extract::State;
+use axum::http::{StatusCode, header};
+use axum::response::IntoResponse;
 use axum::{Router, routing::get};
 use tokio::net::TcpListener;
 use tracing::{error, info};
@@ -33,8 +38,45 @@ fn parse_port(value: Option<&OsStr>) -> Result<u16, &'static str> {
         .map_err(|_| PORT_ERROR)
 }
 
-fn app() -> Router {
-    Router::new().route("/healthz", get(|| async { "ok\n" }))
+/// Tells the readiness probe whether the service accepts traffic.
+#[derive(Clone, Default)]
+struct Readiness(Arc<AtomicBool>);
+
+impl Readiness {
+    fn announce(&self) {
+        self.0.store(true, Ordering::SeqCst);
+    }
+
+    fn withdraw(&self) {
+        self.0.store(false, Ordering::SeqCst);
+    }
+
+    fn is_ready(&self) -> bool {
+        self.0.load(Ordering::SeqCst)
+    }
+}
+
+fn app(readiness: Readiness) -> Router {
+    Router::new()
+        .route("/healthz", get(|| async { "ok\n" }))
+        .route("/readyz", get(ready))
+        .with_state(readiness)
+}
+
+async fn ready(State(readiness): State<Readiness>) -> impl IntoResponse {
+    let (status, body) = if readiness.is_ready() {
+        (StatusCode::OK, "ok\n")
+    } else {
+        (StatusCode::SERVICE_UNAVAILABLE, "not ready\n")
+    };
+    (status, [(header::CACHE_CONTROL, "no-store")], body)
+}
+
+/// Waits for the stop signal and withdraws readiness before the drain starts.
+async fn withdraw_on(signal: impl Future<Output = &'static str>, readiness: Readiness) {
+    let signal = signal.await;
+    readiness.withdraw();
+    info!(signal, "shutdown requested");
 }
 
 #[tokio::main]
@@ -60,12 +102,11 @@ async fn main() -> ExitCode {
 async fn serve(port: u16) -> io::Result<()> {
     let listener = TcpListener::bind((Ipv4Addr::UNSPECIFIED, port)).await?;
     let shutdown = shutdown_signal()?;
+    let readiness = Readiness::default();
     info!(address = %listener.local_addr()?, "server started");
-    axum::serve(listener, app())
-        .with_graceful_shutdown(async move {
-            let signal = shutdown.await;
-            info!(signal, "shutdown requested");
-        })
+    readiness.announce();
+    axum::serve(listener, app(readiness.clone()))
+        .with_graceful_shutdown(withdraw_on(shutdown, readiness))
         .await?;
     info!("server stopped");
     Ok(())

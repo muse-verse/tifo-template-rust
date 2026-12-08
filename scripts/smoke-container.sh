@@ -30,6 +30,9 @@ for signal in SIGTERM SIGINT; do
         sleep 0.25
     done
     printf 'Health endpoint on the configured port returned HTTP 200 and the expected body.\n'
+    curl --fail --silent --noproxy '*' --max-time 1 --write-out '%{http_code}' \
+        "http://$endpoint/readyz" | cmp -s - <(printf 'ok\n200')
+    printf 'Readiness endpoint returned HTTP 200 and the expected body.\n'
 
     # Distroless has no shell or id command, so check the configured user.
     test "$(docker inspect --format '{{.Config.User}}' "$container")" = 10001:10001
