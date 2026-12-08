@@ -31,7 +31,8 @@ for signal in SIGTERM SIGINT; do
     done
     printf 'Health endpoint on the configured port returned HTTP 200 and the expected body.\n'
 
-    test "$(docker exec "$container" id -u)" = 10001
+    # Distroless has no shell or id command, so check the configured user.
+    test "$(docker inspect --format '{{.Config.User}}' "$container")" = 10001:10001
     printf 'Container runs as UID 10001.\n'
 
     docker stop --signal "$signal" --time 15 "$container" >/dev/null
