@@ -5,7 +5,14 @@ SPDX-License-Identifier: MIT-0
 
 # tifo-template-rust
 
-A Rust 2024 HTTP service starter for Tifo, built with Axum and Tokio. Use GitHub's **Use this template** to copy it into a new repository.
+A Rust 2024 HTTP service starter for Tifo, built with Axum and Tokio. The template is public. Your GitHub credentials need permission to create the destination repository. For an existing Rust application, run Tifo from its clone with `--on-existing adopt`.
+
+## Start a service
+
+```sh
+tifo init --owner YOUR_ORG --name orders-api --template rust --dir ./orders-api
+cd orders-api
+```
 
 ## Run locally
 
