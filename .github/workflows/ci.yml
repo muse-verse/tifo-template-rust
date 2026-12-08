@@ -11,8 +11,13 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   template-ci:
+    name: template-ci
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

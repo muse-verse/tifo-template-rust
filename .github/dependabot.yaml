@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: 2026 Kaio Cunha
+# SPDX-License-Identifier: MIT-0
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      cargo-minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      rust-images:
+        patterns: ['*']
+    ignore:
+      # rust-toolchain.toml and Cargo.toml pin Rust 1.100.1, so the build image
+      # takes only digest and patch updates. A new Rust release needs a person.
+      - dependency-name: rust
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
