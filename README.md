@@ -10,7 +10,7 @@ A Rust 2024 HTTP service starter for Tifo, built with Axum and Tokio. The templa
 ## Start a service
 
 ```sh
-tifo init --owner YOUR_ORG --name orders-api --template rust --dir ./orders-api
+tifo app init --owner YOUR_ORG --name orders-api --template rust --dir ./orders-api
 cd orders-api
 ```
 
