@@ -9,7 +9,7 @@ RUN cargo build --release --locked
 
 # Distroless cc has glibc and libgcc for the binary and no shell. Google
 # rebuilds it daily, so it takes Debian security fixes quickly.
-FROM gcr.io/distroless/cc-debian13:nonroot@sha256:46bae1955087b0be4992274c775bbc94896c664fad4a45c0ab0cbbb6d4cf47ea
+FROM gcr.io/distroless/cc-debian13:nonroot@sha256:147226966a55b5d45e282d5c504872f2b0abcc2ef2a3a7eba44f8e175f872bdd
 COPY --from=build /build/target/release/tifo-service /usr/local/bin/tifo-service
 ENV PORT=8080
 USER 10001:10001
